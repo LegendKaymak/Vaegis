@@ -1,6 +1,7 @@
 // Vaegis servis çalışanı: uygulamayı yüklenebilir yapar ve dosyaları önbelleğe alır.
-const CACHE = "vaegis-v26";
+const CACHE = "vaegis-v27";
 const SHELL = ["./", "index.html", "stil.css", "uygulama.js", "ses-efekt.js", "lib/mqtt.min.js", "lib/qrcode.js",
+  "yazi/geist-latin.woff2", "yazi/geist-latin-ext.woff2", "yazi/geist-mono-latin.woff2",
   "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", e => {

@@ -3,7 +3,7 @@
 const BROKER = "wss://broker.hivemq.com:8884/mqtt"; // ücretsiz, herkese açık sunucu
 const PREFIX = "kaymakchat/v1/";
 const PREFIX_E = "kaymakchat/v1e/";    // şifreli odalar: konu adında oda adı bile görünmez
-const APP_VER = 26;                    // her yayında artır: farklı sürümdekileri uyarmak için
+const APP_VER = 27;                    // her yayında artır: farklı sürümdekileri uyarmak için
 const PREFIX_V2 = "vaegis/v2/";        // v2: tek kanal, imzalı ve dolgulu zarflar
 const HISTORY_LIMIT = 200;
 const CHUNK = 12000;                 // büyük mesajlar (fotoğraflar) bu boyutta parçalara bölünür
@@ -217,9 +217,13 @@ function applyTheme(){
   const dark = prefs.theme === "dark" || (prefs.theme === "auto" && darkMq.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.style.setProperty("--ben", inkOf(prefs.ink)[2]);
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = dark ? "#000000" : "#ffffff";
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = dark ? "#141415" : "#fafafa";
 }
-function paintRoom(el){ el.className = "avatar"; el.replaceChildren(iconEl("grup")); }
+// oda: kapı isimliği gibi köşeli plaka, üstünde odanın baş harfleri (film-gecesi: FG)
+function paintRoom(el, r){
+  const k = String(r || "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  el.className = "avatar plaka"; el.textContent = ((k.length > 1 ? [...k[0]][0] + [...k[1]][0] : [...(k[0] || "?")].slice(0, 2).join(""))).toLocaleUpperCase("tr-TR");
+}
 let roomPass = "", roomCode = [], roomFresh = false, prep = null, freshKey = null;
 // yazılan odanın anahtarı arkada önceden hazırlanır, "Odaya gir" beklemeden açılır
 async function prepRoom(){
@@ -280,7 +284,7 @@ function okImg(s){ return typeof s === "string" && /^data:image\/(jpeg|png|webp|
 let snackTimer = null;
 function snack(text){
   document.querySelectorAll(".snack").forEach(e => e.remove());
-  const el = document.createElement("div"); el.className = "snack"; el.textContent = text;
+  const el = document.createElement("div"); el.className = "snack"; el.textContent = /^[^.!?]*\.$/.test(text) ? text.slice(0, -1) : text;
   document.querySelector(".app").appendChild(el);
   clearTimeout(snackTimer); snackTimer = setTimeout(() => el.remove(), 3200);
 }
@@ -1101,7 +1105,7 @@ function renderOnline(){
   const bar = document.createElement("div"); bar.className = "obar"; const gb = document.createElement("button"); gb.type = "button"; gb.className = "ib"; gb.setAttribute("aria-label", "Kapat"); gb.appendChild(iconEl("arrow_back")); gb.onclick = closeDrawers; bar.appendChild(gb);
   const top = document.createElement("div"); top.className = "obas"; const ta = document.createElement("div"); paintRoom(ta, room); const th = document.createElement("h2"); th.textContent = room; top.append(ta, th);
   if (topic.text){ const tp = document.createElement("p"); tp.textContent = topic.text; top.appendChild(tp); }
-  list.append(bar, top, satir("person_add", "Davet et", invite), satir("lock", "Güvenlik kodu", showE2E), satir("photo_library", "Medya, dosya ve bağlantılar", () => $("mGal").click()));
+  list.append(bar, top, satir("person_add", "Davet et", invite), satir("lock", "Güvenlik kodu", showE2E), satir("photo_library", "Medya ve dosyalar", () => $("mGal").click()));
   const l = document.createElement("div"); l.className = "clabel"; const sp = document.createElement("span"); sp.textContent = people.length + " kişi"; l.appendChild(sp); list.appendChild(l);
   people.forEach(u => { const r = memberRow(u.n, u.av, u.st, u.tx, u.v, u.pid); r.classList.add("tap"); r.onclick = () => openProfile(u); list.appendChild(r); });
   renderOffline(list, people);
@@ -1708,11 +1712,11 @@ function vuserEl(id, name, isMuted, wait, avv, pid){
   const av = document.createElement("div"); av.className = "avatar";
   paintAvatar(av, name.replace(" (sen)", ""), avv, pid);
   const vb = (cls, inner, title) => { const e = document.createElement("span"); e.className = "vb " + cls; e.append(inner); if (title) e.title = title; av.appendChild(e); };
-  if (isMuted) vb("sagalt kapali", iconEl("mic_off-fill"), "Mikrofonu kapalı");
+  if (isMuted) vb("sagalt kapali", iconEl("mic_off"), "Mikrofonu kapalı");
   const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = id === myId ? "Sen" : name;
   const vu = id === myId ? { fx: curFx, hand: handUp } : voiceUsers.get(id);
   if (vu && vu.fx && vu.fx !== "normal")vb("sagust", iconEl("graphic_eq"), vfxOf(vu.fx)[1] + " sesi");
-  if (vu && vu.hand) vb("solust el", iconEl("back_hand-fill"), "El kaldırdı");
+  if (vu && vu.hand) vb("solust el", iconEl("back_hand"), "El kaldırdı");
   el.append(av, nm);
   if (wait) el.title = "Bağlanıyor…";
   if (id !== myId && inVoice){
@@ -1752,14 +1756,14 @@ function renderVoice(){
   list.querySelectorAll(".vuser").forEach(e => { const p = pops.get(e.dataset.id); if (p) e.appendChild(p); });
   const off = muted || deafened;
   $("muteBtn").classList.toggle("off", off);
-  setIcon($("muteBtn"), off ? "mic_off-fill" : "mic-fill");
+  setIcon($("muteBtn"), off ? "mic_off" : "mic");
   $("muteBtn").title = off ? "Mikrofonu aç" : "Mikrofonu kapat";
   $("deafBtn").classList.toggle("off", deafened);
-  setIcon($("deafBtn"), deafened ? "headset_off-fill" : "headphones-fill");
+  setIcon($("deafBtn"), deafened ? "headset_off" : "headphones");
   $("deafBtn").title = deafened ? "Sesi aç" : "Sesi kapat";
   $("shareBtn").classList.toggle("hidden", !canShare);
   $("camBtn").classList.toggle("sel", !!camStream);
-  setIcon($("camBtn"), camStream ? "videocam_off-fill" : "videocam-fill");
+  setIcon($("camBtn"), camStream ? "videocam_off" : "videocam");
   $("camBtn").title = camStream ? "Kamerayı kapat" : "Kamerayı aç";
   $("shareBtn").classList.toggle("sel", !!screenStream);
   setIcon($("shareBtn"), screenStream ? "stop_screen_share" : "screen_share");
@@ -1956,7 +1960,7 @@ function renderRecent(){
 function girisModu(m){
   $("login").dataset.mod = m;
   $("loginTitle").textContent = m === "davet" ? $("room").value : m === "yeni" ? "Yeni sohbet" : "Vaegis";
-  $("loginLead").textContent = m === "davet" ? "Bu odaya davet edildin." : m === "ilk" ? "Arkadaşlarınla şifreli sohbet." : "";
+  $("loginLead").textContent = m === "davet" ? "Bu odaya davet edildin" : m === "ilk" ? "Arkadaşlarınla şifreli sohbet" : "";
   if (m === "liste") renderRecent();
 }
 function anaEkran(){ girisModu(recentRooms().length && $("nick").value.trim() ? "liste" : "ilk"); }

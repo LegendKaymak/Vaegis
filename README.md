@@ -51,8 +51,8 @@ Hesap yok, kurulum yok, mesajların saklandığı bir sunucu yok. Bir oda aç, b
 
 **Uygulama**
 - Ana ekrana eklenebilir (PWA), bildirim gönderir, internet yokken de açılır
-- Açık ve koyu tema, altı balon rengi, arka plan, yazı boyutu
-- Telefonun kendi yazı tipini kullanır, dışarıdan yazı tipi ya da simge yüklemez
+- Açık ve koyu tema, altı vurgu rengi, arka plan, yazı boyutu
+- Yazı tipi ve simgeler uygulamanın içinde, dışarıdan yüklenmez
 - Kendine özgü ses kimliği: bütün arayüz sesleri aynı tınıdan üretildi
 
 ### KaymakBot
@@ -117,6 +117,7 @@ flowchart LR
 ├── manifest.webmanifest    Ana ekrana ekleme bilgileri
 ├── icon-*.png              Uygulama simgeleri
 ├── lib/                    mqtt.js ve karekod kütüphanesi
+├── yazi/                   Geist yazı tipi
 ├── sesler/                 Arayüz ve efekt sesleri (+ liste.json)
 ├── _headers                Netlify güvenlik başlıkları
 ├── vercel.json             Vercel güvenlik başlıkları
@@ -129,7 +130,8 @@ Derleme adımı, veritabanı ya da arka uç sunucusu yoktur.
 
 - [MQTT.js](https://github.com/mqttjs/MQTT.js) ve [HiveMQ açık MQTT sunucusu](https://www.hivemq.com/mqtt/public-mqtt-broker/)
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
-- [Material Symbols](https://fonts.google.com/icons)
+- [Material Symbols](https://fonts.google.com/icons) ve [Geist](https://github.com/vercel/geist-font)
+- Tasarım denetimi: [unslop](https://github.com/heydamir/unslop), Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0
 - [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference) ve [OpenStreetMap](https://www.openstreetmap.org/copyright)
 
 <div align="center">
