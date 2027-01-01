@@ -31,7 +31,7 @@ Hesap yok, kurulum yok, mesajların saklandığı bir sunucu yok. Bir oda aç, b
 
 **Mesajlaşma**
 - Yazı, fotoğraf (birden çok), dosya, konum, çizim ve sesli mesaj
-- Yanıtlama, düzenleme, silme, kelimeyle tepki ("aynen", "ahaha", "vay"), yıldızlama, sabitleme ve arama
+- Yanıtlama, düzenleme, silme, emojiyle tepki, yıldızlama, sabitleme ve arama
 - Anket, kaybolan mesajlar, zamanlanmış mesaj, sesle yazma
 - `*kalın*`, `_italik_`, `~çizili~`, kod, gizli yazı ve alıntı biçimleri
 - Görüldü tikleri, "yazıyor" göstergesi, bağlantı yokken sıraya alma
@@ -51,7 +51,7 @@ Hesap yok, kurulum yok, mesajların saklandığı bir sunucu yok. Bir oda aç, b
 
 **Uygulama**
 - Ana ekrana eklenebilir (PWA), bildirim gönderir, internet yokken de açılır
-- Açık ve koyu tema, altı vurgu rengi, arka plan, yazı boyutu
+- Açık ve koyu tema, altı vurgu rengi, on uygulama simgesi, arka plan, yazı boyutu
 - Yazı tipi ve simgeler uygulamanın içinde, dışarıdan yüklenmez
 - Kendine özgü ses kimliği: bütün arayüz sesleri aynı tınıdan üretildi
 
@@ -115,7 +115,8 @@ flowchart LR
 ├── ses-efekt.js            Ses değiştirici için gerçek zamanlı perde kaydırma (AudioWorklet)
 ├── sw.js                   Çevrimdışı çalışma ve güncelleme (service worker)
 ├── manifest.webmanifest    Ana ekrana ekleme bilgileri
-├── icon-*.png              Uygulama simgeleri
+├── icon-*.png              Uygulama simgesi (siyah beyaz)
+├── simge/                  Ayarlardan seçilen renkli simgeler
 ├── lib/                    mqtt.js ve karekod kütüphanesi
 ├── yazi/                   Geist yazı tipi
 ├── sesler/                 Arayüz ve efekt sesleri (+ liste.json)

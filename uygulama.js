@@ -3,7 +3,7 @@
 const BROKER = "wss://broker.hivemq.com:8884/mqtt"; // ücretsiz, herkese açık sunucu
 const PREFIX = "kaymakchat/v1/";
 const PREFIX_E = "kaymakchat/v1e/";    // şifreli odalar: konu adında oda adı bile görünmez
-const APP_VER = 27;                    // her yayında artır: farklı sürümdekileri uyarmak için
+const APP_VER = 29;                    // her yayında artır: farklı sürümdekileri uyarmak için
 const PREFIX_V2 = "vaegis/v2/";        // v2: tek kanal, imzalı ve dolgulu zarflar
 const HISTORY_LIMIT = 200;
 const CHUNK = 12000;                 // büyük mesajlar (fotoğraflar) bu boyutta parçalara bölünür
@@ -205,9 +205,9 @@ let sendQ = Promise.resolve(), recvQ = Promise.resolve();
 const $ = id => document.getElementById(id);
 
 // ===== Kişisel ayarlar =====
-const prefs = { fs: 15.5, wall: "", ns: true, ptt: false, bio: "", theme: "auto", ink: "sari", snd: true, pads: true, vol: 70, notif: false, av: "", status: "on", stext: "", mic: "", spk: "", priv: true };
-const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];   // ağda giden adlar; ekranda RX_AD'deki kelimeler görünür
-const RX_AD = { "👍": "aynen", "❤️": "sevdim", "😂": "ahaha", "😮": "vay", "😢": "tüh", "🔥": "efsane", "👏": "helal" };
+const prefs = { fs: 15.5, wall: "", ns: true, ptt: false, bio: "", theme: "auto", ink: "sari", logo: "", snd: true, pads: true, vol: 70, notif: false, av: "", status: "on", stext: "", mic: "", spk: "", priv: true };
+const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];   // ağda giden adlar; ekranda da bu emojiler görünür
+const RX_AD = { "👍": "Beğen", "❤️": "Kalp", "😂": "Gülme", "😮": "Şaşırma", "😢": "Üzülme", "🔥": "Ateş", "👏": "Alkış" };   // ekran okuyucu için
 if (/(^|\.)netlify\.app$/.test(location.hostname)) document.documentElement.classList.add("netlify");
 try { Object.assign(prefs, JSON.parse(localStorage.getItem("kaymakchat_prefs") || "{}")); } catch(e){}
 prefs.av = "";   // hazır profil resimleri kaldırıldı: fotoğraf ya da boş kullanıcı simgesi
@@ -244,6 +244,23 @@ applyTheme();
 darkMq.addEventListener("change", applyTheme);
 
 // ===== Simgeler: sayfanın içindeki çizimler (index.html başındaki <symbol> listesi) =====
+// uygulama simgesi: varsayılan siyah beyaz, ayarlardan değişir
+const LOGOS = [["", "Siyah beyaz"], ["gece", "Gece"], ["bal", "Bal"], ["gunbatimi", "Gün batımı"], ["turuncu", "Turuncu pembe"], ["seftali", "Şeftali"], ["nar", "Nar"], ["cimen", "Çimen"], ["deniz", "Deniz"], ["gokyuzu", "Gökyüzü"]];
+if (!LOGOS.some(l => l[0] === prefs.logo)) prefs.logo = "";
+function logoYol(id = prefs.logo){ return id ? "simge/" + id + "-192.png" : "icon-192.png"; }
+function applyLogo(){
+  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(l => { l.href = logoYol(); });
+  document.querySelector('link[rel="manifest"]').href = prefs.logo ? "manifest-" + prefs.logo + ".webmanifest" : "manifest.webmanifest";
+  document.querySelector(".logo").src = logoYol();
+  $("logolar").querySelectorAll("button").forEach(b => b.classList.toggle("sel", b.dataset.l === prefs.logo));
+}
+LOGOS.forEach(([id, ad]) => {
+  const b = document.createElement("button"), i = document.createElement("img"); b.type = "button"; b.className = "lsec"; b.dataset.l = id; b.title = ad; b.setAttribute("aria-label", ad);
+  i.src = logoYol(id); i.alt = ""; i.loading = "lazy"; b.appendChild(i);
+  b.onclick = () => { prefs.logo = id; savePrefs(); applyLogo(); };
+  $("logolar").appendChild(b);
+});
+applyLogo();
 const SVGNS = "http://www.w3.org/2000/svg";
 function setIcon(el, name){ el.querySelector("use").setAttribute("href", "#i-" + name); }
 function iconEl(name){
@@ -769,7 +786,7 @@ function buildRow(m){
     for (const e of EMOJIS){
       const ids = m.reacts[e]; if (!ids || !ids.length) continue;
       const c = document.createElement("button"); c.type = "button";
-      c.className = "react" + (ids.includes(meId()) ? " me" : ""); c.textContent = (RX_AD[e] || "aynen") + (ids.length > 1 ? " " + ids.length : ""); c.setAttribute("aria-label", RX_AD[e] + ", " + ids.length + " kişi");
+      c.className = "react" + (ids.includes(meId()) ? " me" : ""); c.textContent = e + (ids.length > 1 ? " " + ids.length : ""); c.setAttribute("aria-label", RX_AD[e] + ", " + ids.length + " kişi");
       c.onclick = ev => { ev.stopPropagation(); toggleReact(m, e); };
       rs.appendChild(c);
     }
@@ -922,7 +939,7 @@ function openMsgMenu(m){
   menuMsg = m;
   const row = $("emojiRow"); row.innerHTML = "";
   EMOJIS.forEach(e => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = RX_AD[e];
+    const b = document.createElement("button"); b.type = "button"; b.textContent = e; b.title = RX_AD[e]; b.setAttribute("aria-label", RX_AD[e]);
     if (m.reacts && m.reacts[e] && m.reacts[e].includes(meId())) b.className = "me";
     b.onclick = () => { closeMsgMenu(); toggleReact(m, e); };
     row.appendChild(b);
@@ -948,7 +965,7 @@ function notify(m){
   if (prefs.status === "dnd" || roomMuted()) return;
   if (!prefs.notif || !document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
   const hide = prefs.priv !== false;
-  const title = hide ? "Vaegis" : m.nick + ", " + room, opts = { body: hide ? "Yeni mesaj" : m.text || (m.aud ? "Sesli mesaj gönderdi" : m.poll ? "Anket: " + m.poll.q : m.cmd ? "Zar ya da yazı tura attı" : "Fotoğraf gönderdi"), icon: "icon-192.png", badge: "icon-192.png", tag: "kaymakchat-" + room };
+  const title = hide ? "Vaegis" : m.nick + ", " + room, opts = { body: hide ? "Yeni mesaj" : m.text || (m.aud ? "Sesli mesaj gönderdi" : m.poll ? "Anket: " + m.poll.q : m.cmd ? "Zar ya da yazı tura attı" : "Fotoğraf gönderdi"), icon: logoYol(), badge: logoYol(), tag: "kaymakchat-" + room };
   try {
     if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(() => {});
     else new Notification(title, opts);
@@ -2487,7 +2504,7 @@ function decorateRow(row, b, m, mine){
     b.ondblclick = e => {
       clearTimeout(t); e.preventDefault();
       if (!(m.reacts && m.reacts["❤️"] && m.reacts["❤️"].includes(meId()))) toggleReact(m, "❤️");
-      const h = document.createElement("span"); h.className = "heart"; h.textContent = "sevdim";
+      const h = document.createElement("span"); h.className = "heart"; h.textContent = "❤️";
       const nb = rowById(m.id); const bb = nb && nb.querySelector(".bubble"); (bb || b).appendChild(h); setTimeout(() => h.remove(), 800);
     };
   }
@@ -2994,7 +3011,7 @@ function runCommand(text){
     botSay("Tamam, hatırlatacağım: " + what + " (" + new Date(Date.now() + ms).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + ")");
     setTimeout(() => {
       botSay("Hatırlatma: " + what); ui("vjoin"); snack(what);
-      try { if ("Notification" in window && Notification.permission === "granted") new Notification("Vaegis hatırlatıcı", { body: what, icon: "icon-192.png" }); } catch(e){}
+      try { if ("Notification" in window && Notification.permission === "granted") new Notification("Vaegis hatırlatıcı", { body: what, icon: logoYol() }); } catch(e){}
     }, ms);
     return true;
   }
@@ -3347,7 +3364,7 @@ function watchLeave(){
 function floatReact(e){
   const f = $("wFloat"); if (!f || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (!RX_AD[e]) return;
-  const sp = document.createElement("span"); sp.textContent = RX_AD[e]; sp.style.left = (8 + Math.random() * 80) + "%";
+  const sp = document.createElement("span"); sp.textContent = e; sp.style.left = (8 + Math.random() * 80) + "%";
   f.appendChild(sp); setTimeout(() => sp.remove(), 2700);
 }
 function handleWatch(d){
@@ -3429,7 +3446,7 @@ function renderWatch(){
   }
   // tepkiler
   const rx = $("wReacts"); if (!rx.childElementCount) W_REACTS.forEach(e => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = RX_AD[e];
+    const b = document.createElement("button"); b.type = "button"; b.textContent = e; b.title = RX_AD[e]; b.setAttribute("aria-label", RX_AD[e]);
     b.onclick = () => { const t = Date.now(); if (t - (wReactAt.get(meId()) || 0) < 350) return; wReactAt.set(meId(), t); floatReact(e); pub("watch", { a: "react", pid: meId(), nick, e }); };
     rx.appendChild(b);
   });
